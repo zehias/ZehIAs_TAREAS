@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZehIAs — Sistema de Productividad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="bg-void text-ghost overflow-hidden h-screen flex flex-col">
+
+  <!-- TOP BAR -->
+  <header class="topbar flex items-center justify-between px-5 h-10 shrink-0">
+    <div class="flex items-center gap-4">
+      <!-- Sidebar toggle -->
+      <button id="sidebar-toggle" class="sidebar-toggle-btn" title="Contraer panel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <line x1="9" y1="3" x2="9" y2="21"/>
+        </svg>
+      </button>
+      <span class="font-syne font-800 text-sm tracking-widest text-white logo-glow">ZehIAs</span>
+      <div class="separator-v h-4"></div>
+      <nav class="flex items-center gap-1">
+        <button class="nav-btn active" data-panel="calendar">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Cronograma
+        </button>
+        <button class="nav-btn" data-panel="projects">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          Proyectos
+        </button>
+        <button class="nav-btn" data-panel="tasks">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Tareas
+        </button>
+        <button class="nav-btn" data-panel="analytics">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Analíticas
+        </button>
+      </nav>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <span class="clock-dot"></span>
+        <span id="live-clock" class="font-mono text-xs text-muted"></span>
+      </div>
+      <!-- Theme Selection Dropdown -->
+      <div class="flex items-center gap-1.5 bg-surface-2 border border-edge rounded px-2 py-0.5 mr-1.5">
+        <span class="text-[9px] text-muted uppercase tracking-wider font-mono font-700">TEMA</span>
+        <select id="theme-selector" class="bg-transparent text-[11px] text-ghost outline-none border-none cursor-pointer py-0.5 pr-2 font-mono">
+          <option value="void">Void</option>
+          <option value="cyberpunk">Cyberpunk</option>
+          <option value="nord">Nord</option>
+          <option value="emerald">Emerald</option>
+        </select>
+      </div>
+      <button onclick="autoScheduleTasks()" class="btn-ghost" title="Auto-programar tareas en la agenda (Estilo Motion)" style="padding: 5px 10px; font-size: 11px;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Auto-programar
+      </button>
+      <button onclick="openFocusMode()" class="btn-ghost border-amber-900/60 text-amber-500 hover:bg-amber-950/20 hover:text-amber-400" title="Abrir Modo Enfoque (Estilo Sunsama)" style="padding: 5px 10px; font-size: 11px;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Modo Enfoque
+      </button>
+      <button id="btn-new-block" class="action-btn-primary">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nuevo Bloque
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <main class="flex flex-1 overflow-hidden">
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar" class="sidebar w-60 shrink-0 flex flex-col overflow-hidden transition-sidebar">
+      <!-- Week navigator -->
+      <div class="sidebar-section flex items-center justify-between px-4 py-2.5">
+        <button id="prev-week" class="nav-arrow">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span id="week-label" class="font-mono text-xs text-muted"></span>
+        <button id="next-week" class="nav-arrow">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
+      <!-- Mini calendar -->
+      <div class="px-4 pb-3">
+        <div id="mini-calendar" class="mini-cal"></div>
+      </div>
+
+      <div class="separator-h mx-4"></div>
+
+      <!-- Focus Stats -->
+      <div class="px-4 py-3">
+        <div class="label-xs mb-2">HOY</div>
+        <div id="today-stats" class="today-stats-grid"></div>
+      </div>
+
+      <div class="separator-h mx-4"></div>
+
+      <!-- Projects quick list -->
+      <div class="flex-1 overflow-y-auto custom-scroll px-4 py-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="label-xs">PROYECTOS</span>
+          <button id="btn-new-project" class="btn-ghost-xs">
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <div id="sidebar-projects" class="space-y-0.5"></div>
+      </div>
+
+      <!-- Quick add at bottom -->
+      <div class="sidebar-section px-4 py-3">
+        <div class="label-xs mb-2">ACCESO RÁPIDO</div>
+        <div class="flex flex-col gap-1">
+          <button onclick="openBlockModal()" class="quick-action-btn">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Nuevo Bloque
+          </button>
+          <button onclick="openProjectModal()" class="quick-action-btn">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            Nuevo Proyecto
+          </button>
+          <button onclick="openTaskModal()" class="quick-action-btn">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            Nueva Tarea
+          </button>
+        </div>
+      </div>
+
+      <!-- Backup section in sidebar -->
+      <div class="sidebar-section px-4 py-3 border-t border-edge">
+        <div class="label-xs mb-2 flex items-center justify-between">
+          <span>RESPALDO DE DATOS</span>
+          <span id="storage-mode-pill" class="text-[9px] px-1.5 py-0.5 rounded bg-surface-3 text-muted">LOCAL</span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportData()" class="quick-action-btn justify-center flex-1" title="Exportar datos a un archivo JSON" style="font-size: 10px;">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Exportar
+          </button>
+          <button onclick="document.getElementById('import-file-input').click()" class="quick-action-btn justify-center flex-1" title="Importar datos desde un archivo JSON" style="font-size: 10px;">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Importar
+          </button>
+          <input type="file" id="import-file-input" accept=".json" style="display:none" onchange="importData(event)" />
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER: CALENDAR -->
+    <section id="panel-calendar" class="panel flex-1 flex flex-col overflow-hidden">
+      <div class="calendar-header flex border-b border-edge">
+        <div class="w-12 shrink-0"></div>
+        <div id="day-headers" class="flex flex-1"></div>
+      </div>
+      <div class="flex flex-1 overflow-auto custom-scroll" id="calendar-scroll">
+        <div class="w-12 shrink-0 relative" id="time-axis"></div>
+        <div id="calendar-grid" class="flex flex-1 relative min-h-0"></div>
+      </div>
+    </section>
+
+    <!-- CENTER: PROJECTS PANEL -->
+    <section id="panel-projects" class="panel hidden flex-1 overflow-y-auto custom-scroll p-6">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="font-syne font-700 text-base text-white tracking-wide">PROYECTOS</h2>
+          <p class="text-muted" style="font-size:11px;margin-top:2px">Gestiona todos tus proyectos activos</p>
+        </div>
+        <button id="btn-new-project-2" class="action-btn-primary">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nuevo Proyecto
+        </button>
+      </div>
+      <!-- Project stats row -->
+      <div id="project-summary-row" class="project-summary-row mb-6"></div>
+      <div id="projects-grid" class="projects-grid-layout"></div>
+    </section>
+
+    <!-- CENTER: TASKS PANEL -->
+    <section id="panel-tasks" class="panel hidden flex-1 overflow-y-auto custom-scroll p-6">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h2 class="font-syne font-700 text-base text-white tracking-wide">TAREAS</h2>
+          <p class="text-muted" style="font-size:11px;margin-top:2px">Organiza y prioriza tu trabajo</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="task-filter-project" class="select-ghost text-xs"></select>
+          <select id="task-filter-status" class="select-ghost text-xs">
+            <option value="">Todos los estados</option>
+            <option value="pendiente">Pendientes</option>
+            <option value="completada">Completadas</option>
+          </select>
+          <button id="btn-new-task" class="action-btn-primary">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nueva Tarea
+          </button>
+        </div>
+      </div>
+      <!-- Task stats -->
+      <div id="task-stats-row" class="task-stats-row mb-5"></div>
+      
+      <!-- Inbox Quick Add -->
+      <div class="quick-add-container">
+        <input type="text" id="quick-add-task-input" class="bg-transparent text-xs text-white placeholder-muted outline-none flex-1 border-none font-mono" placeholder="Añadir tarea rápida (escribe aquí y presiona Enter)..." />
+        <select id="quick-add-task-project" class="select-ghost text-[10px] border-none bg-surface-2 pr-4"></select>
+        <select id="quick-add-task-priority" class="select-ghost text-[10px] border-none bg-surface-2 pr-4">
+          <option value="alta">Prioridad Alta</option>
+          <option value="media" selected>Prioridad Media</option>
+          <option value="baja">Prioridad Baja</option>
+        </select>
+      </div>
+
+      <div id="tasks-list" class="tasks-main-list"></div>
+    </section>
+
+    <!-- CENTER: ANALYTICS PANEL -->
+    <section id="panel-analytics" class="panel hidden flex-1 overflow-y-auto custom-scroll p-6">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="font-syne font-700 text-base text-white tracking-wide">ANALÍTICAS</h2>
+          <p class="text-muted" style="font-size:11px;margin-top:2px">Resumen de productividad y progreso</p>
+        </div>
+      </div>
+      <div id="analytics-content"></div>
+    </section>
+
+  </main>
+
+  <!-- ═══════ MODALS ═══════ -->
+
+  <!-- Block Modal -->
+  <div id="modal-block" class="modal-overlay hidden">
+    <div class="modal-box" style="width:440px">
+      <div class="modal-header">
+        <span id="modal-block-title" class="font-syne font-700 text-sm text-white">Nuevo Bloque</span>
+        <button class="modal-close" data-modal="modal-block">✕</button>
+      </div>
+      <div class="modal-body space-y-3">
+        <input type="hidden" id="block-edit-id" />
+        <div>
+          <label class="label-xs mb-1.5 block">TÍTULO</label>
+          <input id="block-title" type="text" class="input-field" placeholder="Nombre del bloque..." />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="label-xs mb-1.5 block">INICIO</label>
+            <input id="block-start" type="datetime-local" class="input-field" />
+          </div>
+          <div>
+            <label class="label-xs mb-1.5 block">FIN</label>
+            <input id="block-end" type="datetime-local" class="input-field" />
+          </div>
+        </div>
+        <div>
+          <label class="label-xs mb-1.5 block">PROYECTO</label>
+          <select id="block-project" class="input-field"></select>
+        </div>
+        <div>
+          <label class="label-xs mb-1.5 block">NOTAS</label>
+          <textarea id="block-notes" class="input-field resize-none h-16" placeholder="Notas opcionales..."></textarea>
+        </div>
+        <!-- Attachments -->
+        <div>
+          <label class="label-xs mb-1.5 block">ADJUNTOS</label>
+          <div class="attachment-zone" id="block-attach-zone">
+            <input type="file" id="block-file-input" multiple accept="image/*,.pdf,.txt,.md,.doc,.docx" style="display:none" />
+            <div class="attach-placeholder" onclick="document.getElementById('block-file-input').click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+              <span>Clic para adjuntar imagen, texto o archivo</span>
+            </div>
+            <div id="block-attachments-list" class="attachments-list"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-delete-block" class="btn-danger hidden">Eliminar</button>
+        <div class="flex gap-2 ml-auto">
+          <button class="btn-ghost" data-modal="modal-block">Cancelar</button>
+          <button id="btn-save-block" class="btn-primary">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project Modal -->
+  <div id="modal-project" class="modal-overlay hidden">
+    <div class="modal-box" style="width:460px">
+      <div class="modal-header">
+        <span id="modal-project-title" class="font-syne font-700 text-sm text-white">Nuevo Proyecto</span>
+        <button class="modal-close" data-modal="modal-project">✕</button>
+      </div>
+      <div class="modal-body space-y-3">
+        <input type="hidden" id="project-edit-id" />
+        <div>
+          <label class="label-xs mb-1.5 block">TÍTULO</label>
+          <input id="project-title-input" type="text" class="input-field" placeholder="Nombre del proyecto..." />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="label-xs mb-1.5 block">COLOR</label>
+            <div class="flex items-center gap-2">
+              <input id="project-color" type="color" class="color-picker" value="#3B82F6" />
+              <span id="project-color-hex" class="font-mono text-xs text-muted">#3B82F6</span>
+            </div>
+          </div>
+          <div>
+            <label class="label-xs mb-1.5 block">ESTADO</label>
+            <select id="project-status" class="input-field">
+              <option value="en_progreso">En Progreso</option>
+              <option value="pausado">Pausado</option>
+              <option value="completado">Completado</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="label-xs mb-1.5 block">DESCRIPCIÓN</label>
+          <textarea id="project-description" class="input-field resize-none h-20" placeholder="Descripción, enlaces, notas..."></textarea>
+        </div>
+        <!-- Deadline -->
+        <div>
+          <label class="label-xs mb-1.5 block">FECHA LÍMITE (OPCIONAL)</label>
+          <input id="project-deadline" type="date" class="input-field" />
+        </div>
+        <!-- Attachments -->
+        <div>
+          <label class="label-xs mb-1.5 block">ADJUNTOS</label>
+          <div class="attachment-zone" id="project-attach-zone">
+            <input type="file" id="project-file-input" multiple accept="image/*,.pdf,.txt,.md,.doc,.docx" style="display:none" />
+            <div class="attach-placeholder" onclick="document.getElementById('project-file-input').click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+              <span>Clic para adjuntar imagen, texto o archivo</span>
+            </div>
+            <div id="project-attachments-list" class="attachments-list"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-delete-project" class="btn-danger hidden">Eliminar</button>
+        <div class="flex gap-2 ml-auto">
+          <button class="btn-ghost" data-modal="modal-project">Cancelar</button>
+          <button id="btn-save-project" class="btn-primary">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task Modal -->
+  <div id="modal-task" class="modal-overlay hidden">
+    <div class="modal-box" style="width:460px">
+      <div class="modal-header">
+        <span id="modal-task-title" class="font-syne font-700 text-sm text-white">Nueva Tarea</span>
+        <button class="modal-close" data-modal="modal-task">✕</button>
+      </div>
+      <div class="modal-body space-y-3">
+        <input type="hidden" id="task-edit-id" />
+        <div>
+          <label class="label-xs mb-1.5 block">TÍTULO</label>
+          <input id="task-title-input" type="text" class="input-field" placeholder="Descripción de la tarea..." />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="label-xs mb-1.5 block">PRIORIDAD</label>
+            <select id="task-priority" class="input-field">
+              <option value="alta">Alta</option>
+              <option value="media" selected>Media</option>
+              <option value="baja">Baja</option>
+            </select>
+          </div>
+          <div>
+            <label class="label-xs mb-1.5 block">PROYECTO</label>
+            <select id="task-project" class="input-field"></select>
+          </div>
+        </div>
+        <!-- Due date -->
+        <div>
+          <label class="label-xs mb-1.5 block">FECHA LÍMITE (OPCIONAL)</label>
+          <input id="task-due-date" type="date" class="input-field" />
+        </div>
+        <div>
+          <label class="label-xs mb-1.5 block">NOTAS</label>
+          <textarea id="task-notes-input" class="input-field resize-none h-14" placeholder="Detalles adicionales..."></textarea>
+        </div>
+        <div>
+          <label class="label-xs mb-1.5 block">SUBTAREAS</label>
+          <div id="subtasks-container" class="space-y-1.5 mb-2"></div>
+          <div class="flex gap-2">
+            <input id="new-subtask-input" type="text" class="input-field flex-1 text-xs" placeholder="Agregar subtarea..." />
+            <button id="btn-add-subtask" class="btn-ghost text-xs px-2">+</button>
+          </div>
+        </div>
+        <!-- Attachments -->
+        <div>
+          <label class="label-xs mb-1.5 block">ADJUNTOS</label>
+          <div class="attachment-zone" id="task-attach-zone">
+            <input type="file" id="task-file-input" multiple accept="image/*,.pdf,.txt,.md,.doc,.docx" style="display:none" />
+            <div class="attach-placeholder" onclick="document.getElementById('task-file-input').click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+              <span>Clic para adjuntar imagen, texto o archivo</span>
+            </div>
+            <div id="task-attachments-list" class="attachments-list"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-delete-task" class="btn-danger hidden">Eliminar</button>
+        <div class="flex gap-2 ml-auto">
+          <button class="btn-ghost" data-modal="modal-task">Cancelar</button>
+          <button id="btn-save-task" class="btn-primary">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Block Detail Popup -->
+  <div id="block-popup" class="block-popup hidden"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Focus Mode Overlay -->
+  <div id="focus-overlay" class="modal-overlay hidden" style="background: rgba(4, 4, 4, 0.96); backdrop-filter: blur(12px);">
+    <div class="flex flex-col items-center justify-between w-full h-full max-w-4xl p-8 mx-auto text-center">
+      
+      <!-- Header -->
+      <div class="w-full flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="clock-dot"></span>
+          <span class="font-syne font-800 text-sm tracking-widest text-white">MODO ENFOQUE</span>
+        </div>
+        <button onclick="closeFocusMode()" class="modal-close text-lg">✕ Salir</button>
+      </div>
+
+      <!-- Main Area -->
+      <div class="flex-1 flex flex-col justify-center items-center gap-6 my-auto" style="margin-top: auto; margin-bottom: auto;">
+        <!-- Active Task Detail -->
+        <div id="focus-block-detail" class="space-y-2">
+          <span id="focus-project-tag" class="project-tag" style="color:var(--white)">PROYECTO</span>
+          <h1 id="focus-block-title" class="font-syne font-800 text-3xl text-white tracking-wide mt-2">¿En qué vamos a trabajar hoy?</h1>
+          <p id="focus-block-subtitle" class="text-muted text-sm max-w-lg mx-auto">Selecciona un bloque del cronograma para enfocarte</p>
+        </div>
+
+        <!-- Massive Timer -->
+        <div class="relative py-4 select-none">
+          <div id="focus-timer-display" class="font-syne font-800 text-8xl md:text-9xl text-white tracking-tighter" style="text-shadow: 0 0 40px rgba(255,255,255,0.05)">25:00</div>
+        </div>
+
+        <!-- Timer Controls -->
+        <div class="flex items-center gap-3">
+          <button id="btn-focus-toggle" onclick="toggleFocusTimer()" class="action-btn-primary px-6 py-2.5 text-xs font-700">
+            Iniciar
+          </button>
+          <button onclick="resetFocusTimer()" class="btn-ghost px-5 py-2.5 text-xs">
+            Reiniciar
+          </button>
+        </div>
+
+        <!-- Ambient Sound Selector -->
+        <div class="flex items-center gap-3 mt-2 bg-surface-2 border border-edge rounded-lg p-2 px-4">
+          <span class="text-xs text-muted">Sonido de fondo:</span>
+          <select id="focus-sound" onchange="changeFocusSound(this.value)" class="select-ghost text-xs border-none py-1">
+            <option value="none">Ninguno</option>
+            <option value="brown">Ruido Marrón (Lluvia)</option>
+            <option value="space">Ondas Cósmicas (Meditar)</option>
+            <option value="pulse">Estudio Binaural (Enfoque)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Subtasks area -->
+      <div class="w-full max-w-md bg-surface-1 border border-edge rounded-xl p-5 text-left mb-6">
+        <h4 class="font-syne font-700 text-xs text-white uppercase tracking-wider mb-3">Subtareas del bloque</h4>
+        <div id="focus-subtasks-list" class="space-y-2 max-h-40 overflow-y-auto custom-scroll">
+          <div class="text-xs text-muted-2 text-center py-2">Sin subtareas asignadas</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Command Palette Overlay -->
+  <div id="command-palette-overlay" class="modal-overlay hidden" style="background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); z-index: 300;">
+    <div class="command-palette bg-surface-1 border border-edge-bright rounded-xl w-[500px] overflow-hidden shadow-2xl flex flex-col">
+      <div class="p-3 border-b border-edge flex items-center gap-2.5">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-muted"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="command-palette-input" class="bg-transparent text-sm text-white placeholder-muted outline-none flex-1 border-none font-mono" placeholder="Escribe un comando..." autocomplete="off" />
+        <span class="text-[9px] px-1.5 py-0.5 rounded bg-surface-3 text-muted font-mono">ESC</span>
+      </div>
+      <div id="command-palette-list" class="max-h-64 overflow-y-auto custom-scroll p-1.5 space-y-0.5">
+        <!-- Will be filled by JS -->
+      </div>
+      <div class="p-2.5 bg-surface-0 border-t border-edge text-[10px] text-muted flex justify-between items-center font-mono">
+        <span>Navega con <span class="text-ghost">↑↓</span> · Selecciona con <span class="text-ghost">Enter</span></span>
+        <span>Atajos globales activos</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

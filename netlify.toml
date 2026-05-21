@@ -1,0 +1,6 @@
+[build]
+  command = "echo 'No build required'"
+  publish = "."
+
+[build.environment]
+  PYENV_VERSION = "3.10.12"
